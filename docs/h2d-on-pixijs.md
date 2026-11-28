@@ -1,4 +1,4 @@
-# h2d sur PixiJS : Le reste de la couche `h2d`
+# h2d sur PixiJS
 
 Spec de la couche `h2d` dessinée par PixiJS, venue de [Rockfaller](https://github.com/cmnemoi/rockfaller) (`docs/specs/html5-h2d-layer.md`). Ses tests : `tests/H2dTest.hx` (`haxe tests.hxml`). Les critères qui parlent de la page de démo ou de la page du jeu restent vérifiés par les tests Playwright de Rockfaller.
 
