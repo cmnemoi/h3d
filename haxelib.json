@@ -1,13 +1,22 @@
 {
-	"name" : "h3d",
-	"url" : "https://github.com/ncannasse/h3d",
-	"license" : "BSD",
-	"tags": [],
-	
-    "description" : "Lightweight Stage3D engine",
-    "version" : "0.0.1",
-	"releasenote" : "",
-	"contributors" : ["ncannasse"],
-    "dependencies" : { "hxsl" :"" }
+	"name": "h3d",
+	"url": "https://github.com/cmnemoi/h3d",
+	"license": "BSD",
+	"tags": [
+		"flash",
+		"js",
+		"pixijs",
+		"h2d"
+	],
+	"description": "delahee's h3d (Stage3D) with a JS backend for h2d drawn by PixiJS 6; for Motion-Twin's Rockfaller Journey",
+	"version": "0.1.0",
+	"releasenote": "h2d drawn by PixiJS in JS and --interp; Flash unchanged",
+	"contributors": [
+		"ncannasse",
+		"delahee",
+		"cmnemoi"
+	],
+	"dependencies": {
+		"hxsl": ""
+	}
 }
-

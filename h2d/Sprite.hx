@@ -1,3 +1,7 @@
+#if (js || interp)
+// The fork's h2d.Sprite (delahee/h3d, BSD). One change: the fork's scene puts the tree in GPU viewport space,
+// the layer keeps it in pixels, so localToGlobal and globalToLocal do no viewport conversion.
+#end
 package h2d;
 
 import h2d.col.Bounds;
@@ -247,11 +251,15 @@ class Sprite {
 	 * 
 	 * @param	?pt if pt is null a pt will be newed
 	 */
+#if (js || interp)
+	/** @spec html5.h2d::mouse-in-sprite-space: the layer's matrices are in pixels, so no viewport conversion. */
+#end
 	public function localToGlobal( ?pt : h2d.col.Point ) {
 		syncPos();
 		if( pt == null ) pt = new h2d.col.Point();
 		var px = pt.x * matA + pt.y * matC + absX;
 		var py = pt.x * matB + pt.y * matD + absY;
+#if !(js || interp)
 		pt.x = (px + 1) * 0.5;
 		pt.y = (1 - py) * 0.5;
 		var scene = getScene();
@@ -262,11 +270,19 @@ class Sprite {
 			pt.x *= hxd.System.width;
 			pt.y *= hxd.System.height;
 		}
+#else
+		pt.x = px;
+		pt.y = py;
+#end
 		return pt;
 	}
 
+#if (js || interp)
+	/** @spec html5.h2d::mouse-in-sprite-space */
+#end
 	public function globalToLocal( pt : h2d.col.Point ) {
 		syncPos();
+#if !(js || interp)
 		var scene = getScene();
 		if( scene != null ) {
 			pt.x /= scene.width;
@@ -277,6 +293,7 @@ class Sprite {
 		}
 		pt.x = pt.x * 2 - 1;
 		pt.y = 1 - pt.y * 2;
+#end
 		pt.x -= absX;
 		pt.y -= absY;
 		var invDet = 1.0 / (matA * matD - matB * matC);

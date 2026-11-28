@@ -1,3 +1,15 @@
+# h3d, rockfaller branch
+
+[delahee's h3d](https://github.com/delahee/h3d) (Stage3D, by Nicolas Cannasse and David Elahee), at the commit Motion-Twin's
+Rockfaller Journey was built with (`59f9205`), plus a JS backend for `h2d`: the same API, drawn by [PixiJS](https://pixijs.com) 6.
+
+- **Flash**: unchanged. Every change is under `#if (js || interp)`; the Flash build of a game compiles to the same SWF.
+- **JS**: `h2d` records draw commands (`h2d.RenderContext`), shown by `h2d.pixi.PixiRenderer`. Add `-lib pixijs`
+  ([cmnemoi/pixi-haxe](https://github.com/cmnemoi/pixi-haxe)) and load `pixi.min.js` 6.0.2 before your code.
+- **`--interp`**: the same layer, without PixiJS, for unit tests.
+- `extraParams.hxml` calls `FlashDefaults.install()`: in JS and `--interp`, Int, Float and Bool fields left unset get Flash's
+  0 and false instead of `undefined` or `null`.
+
 Haxe 3D Engine
 =========
 

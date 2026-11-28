@@ -1,5 +1,13 @@
 package hxd;
 
+#if (js || interp)
+// The JS build's version, drawn with PixiJS (h2d.pixi.PixiRenderer).
+/** The fork embeds resources in the SWF; the JS build preloads them instead (AssetStore). */
+class Res {
+	public static function initEmbed() {}
+}
+#else
+
 #if !macro
 @:build(hxd.res.FileTree.build())
 #end
@@ -22,3 +30,4 @@ class Res {
 	}
 	
 }
+#end

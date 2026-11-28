@@ -1,4 +1,10 @@
 package h3d.anim;
+
+#if (js || interp)
+// The JS build's version, drawn with PixiJS (h2d.pixi.PixiRenderer).
+/** The fork's h2d.Text imports this 3D animation class but never uses it: an empty class keeps the 3D engine out of the JS build. */
+class Animation {}
+#else
 import haxe.io.Bytes;
 import haxe.io.BytesInput;
 import haxe.io.BytesOutput;
@@ -331,3 +337,4 @@ class Animation {
 		return n;
 	}
 }
+#end

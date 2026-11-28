@@ -1,9 +1,23 @@
 package hxd;
 
+#if (js || interp)
+/**
+ * The fork's hxd.Timer. Only wantedFPS changes: the fork reads the Flash stage's frame rate,
+ * which is the game's 30 frames per second (Application.xml, <window fps="30">).
+ */
+#end
 class Timer {
 
+#if (js || interp)
+	public static inline var GAME_FPS = 30;
+
+#end
 	public static function wantedFPS() {
+#if !(js || interp)
 		return flash.Lib.current.stage.frameRate;
+#else
+		return GAME_FPS;
+#end
 	}
 	
 	public static var maxDeltaTime = 0.5;
