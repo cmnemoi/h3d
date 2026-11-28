@@ -1,0 +1,7 @@
+-cp tests
+-cp .
+-lib utest
+--macro FlashDefaults.install()
+-main TestMain
+-js bin/tests.js
+--cmd node bin/tests.js

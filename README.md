@@ -7,6 +7,7 @@ Rockfaller Journey was built with (`59f9205`), plus a JS backend for `h2d`: the 
 - **JS**: `h2d` records draw commands (`h2d.RenderContext`), shown by `h2d.pixi.PixiRenderer`. Add `-lib pixijs`
   ([cmnemoi/pixi-haxe](https://github.com/cmnemoi/pixi-haxe)) and load `pixi.min.js` 6.0.2 before your code.
 - **`--interp`**: the same layer, without PixiJS, for unit tests.
+- Tests: `haxe tests.hxml` (utest, compiled to JS, run by Node). Spec: [`docs/h2d-on-pixijs.md`](docs/h2d-on-pixijs.md).
 - `extraParams.hxml` calls `FlashDefaults.install()`: in JS and `--interp`, Int, Float and Bool fields left unset get Flash's
   0 and false instead of `undefined` or `null`.
 
