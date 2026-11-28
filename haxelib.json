@@ -9,8 +9,8 @@
 		"h2d"
 	],
 	"description": "delahee's h3d (Stage3D) with a JS backend for h2d drawn by PixiJS 6; for Motion-Twin's Rockfaller Journey",
-	"version": "0.1.0",
-	"releasenote": "h2d drawn by PixiJS in JS and --interp; Flash unchanged",
+	"version": "0.1.1",
+	"releasenote": "Two Flash fixes for hxsl 2.0.6, which Rockfaller patched in at each build",
 	"contributors": [
 		"ncannasse",
 		"delahee",

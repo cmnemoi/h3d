@@ -86,7 +86,7 @@ class DrawProfiler {
 			if ( Std.is(e, h2d.Drawable)) {
 				var d = Std.instance( e, h2d.Drawable );
 				#if flash
-				t.shaderId = d.shader.getInstance().id;
+				t.shaderId = d.shader.getInstance().curShaderId;
 				#else
 				t.shaderId = d.shader.getSignature();
 				#end
