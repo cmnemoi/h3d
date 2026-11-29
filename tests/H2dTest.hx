@@ -787,6 +787,68 @@ class H2dTest extends utest.Test {
 		return Math.abs(value - expected) < 1e-9;
 	}
 
+	/** @spec html5.h2d::placement-follows-its-owner */
+	function testATileMovedBetweenTwoStepsGoesFromItsLastPlaceToItsNewOne() {
+		var scene = new Scene();
+		var bitmap = new Bitmap(atlasTile().sub(0, 0, 8, 8), scene);
+		bitmap.x = 10;
+		var context = new RenderContext();
+		scene.render(context);
+
+		bitmap.x = 20;
+		scene.render(context);
+
+		var drawn = context.drawn[0];
+		check(drawn.previous.tx == 10 && drawn.tx == 20, "the bitmap goes from x = 10 to x = 20 (got " + drawn.previous.tx + " to " + drawn.tx + ")");
+	}
+
+	/** @spec html5.h2d::placement-follows-its-owner: removing a particle must not slide the next ones to their neighbour's place */
+	function testABatchElementKeepsItsOwnLastPlaceWhenAnElementBeforeItGoes() {
+		var scene = new Scene();
+		var batch = new SpriteBatch(atlasTile(), scene);
+		var first = batch.alloc(atlasTile().sub(0, 0, 8, 8));
+		first.setPos(0, 0);
+		var second = batch.alloc(atlasTile().sub(0, 0, 8, 8));
+		second.setPos(50, 0);
+		var context = new RenderContext();
+		scene.render(context);
+
+		first.remove();
+		second.setPos(60, 0);
+		scene.render(context);
+
+		var drawn = context.drawn[0];
+		check(drawn.previous.tx == 50 && drawn.tx == 60, "the second element goes from x = 50 to x = 60 (got " + drawn.previous.tx + " to " + drawn.tx + ")");
+	}
+
+	/** @spec html5.h2d::new-or-jumping-tile-snaps */
+	function testANewTileStartsAtItsOwnPlace() {
+		var scene = new Scene();
+		var context = new RenderContext();
+		scene.render(context);
+		var bitmap = new Bitmap(atlasTile().sub(0, 0, 8, 8), scene);
+		bitmap.x = 30;
+
+		scene.render(context);
+
+		var drawn = context.drawn[0];
+		check(drawn.previous.tx == 30, "a new bitmap starts at its own place, x = 30 (got " + drawn.previous.tx + ")");
+	}
+
+	/** @spec html5.h2d::new-or-jumping-tile-snaps: a tile moved that far in one step was put back elsewhere, not moved */
+	function testATileThatJumpsHalfTheScreenInOneStepDoesNotSlide() {
+		var scene = new Scene();
+		var bitmap = new Bitmap(atlasTile().sub(0, 0, 8, 8), scene);
+		var context = new RenderContext();
+		scene.render(context);
+
+		bitmap.x = hxd.System.width / 2;
+		scene.render(context);
+
+		var drawn = context.drawn[0];
+		check(drawn.previous.tx == drawn.tx, "a bitmap that jumps half the screen starts at its new place (got " + drawn.previous.tx + " to " + drawn.tx + ")");
+	}
+
 	static function atlasTile():Tile {
 		return Tile.fromTexture(new h3d.mat.Texture(64, 64));
 	}

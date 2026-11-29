@@ -23,6 +23,73 @@ typedef DrawCommand = {
 	?colorMatrix:Array<Float>,
 	/** The mask whose red multiplies the drawn alpha, cut and laid out like the drawn tile (the fork's alphaMap). */
 	?alphaMap:{texture:h3d.mat.Texture, cutX:Int, cutY:Int, cutWidth:Int, cutHeight:Int},
+	/** @spec html5.h2d::placement-follows-its-owner: where the same tile was drawn at the previous step. */
+	?previous:Placement,
+}
+
+/** Where a tile is drawn: the 2D matrix of its top-left corner, and its alpha. */
+typedef Placement = {
+	a:Float,
+	b:Float,
+	c:Float,
+	d:Float,
+	tx:Float,
+	ty:Float,
+	alpha:Float,
+}
+
+/**
+ * Where an owner's tiles were drawn at its last step, in drawing order: a drawable's, or a batch element's.
+ * @spec html5.h2d::placement-follows-its-owner
+ */
+class PlacementHistory {
+	static inline var VALUES_PER_PART = 7;
+
+	var step = -1;
+	var partsThisStep = 0;
+	var partsLastStep = 0;
+	var drawnLastStep = false;
+	// Numbers only, so V8 keeps them unboxed: html5.h2d::commands-reused.
+	var values:Array<Float> = [];
+
+	public function new() {}
+
+	/** The number of the owner's next tile in this step's drawing order. */
+	public function nextPart(step:Int):Int {
+		if (step != this.step) {
+			drawnLastStep = this.step == step - 1;
+			partsLastStep = partsThisStep;
+			partsThisStep = 0;
+			this.step = step;
+		}
+		return partsThisStep++;
+	}
+
+	/** Writes where this tile was drawn at the last step into `into`; false if it was not drawn then. */
+	public function recall(part:Int, into:Placement):Bool {
+		if (!drawnLastStep || part >= partsLastStep)
+			return false;
+		var start = part * VALUES_PER_PART;
+		into.a = values[start];
+		into.b = values[start + 1];
+		into.c = values[start + 2];
+		into.d = values[start + 3];
+		into.tx = values[start + 4];
+		into.ty = values[start + 5];
+		into.alpha = values[start + 6];
+		return true;
+	}
+
+	public function remember(part:Int, placement:Placement) {
+		var start = part * VALUES_PER_PART;
+		values[start] = placement.a;
+		values[start + 1] = placement.b;
+		values[start + 2] = placement.c;
+		values[start + 3] = placement.d;
+		values[start + 4] = placement.tx;
+		values[start + 5] = placement.ty;
+		values[start + 6] = placement.alpha;
+	}
 }
 
 /**
@@ -87,7 +154,7 @@ class RenderContext {
 
 	public static function newCommand():DrawCommand {
 		return {texture: null, cutX: 0, cutY: 0, cutWidth: 0, cutHeight: 0, a: 1, b: 0, c: 0, d: 1, tx: 0, ty: 0, alpha: 1, blendMode: null,
-			vertexColor: null, colorMatrix: null, alphaMap: null};
+			vertexColor: null, colorMatrix: null, alphaMap: null, previous: {a: 1, b: 0, c: 0, d: 1, tx: 0, ty: 0, alpha: 1}};
 	}
 
 	/** Same corner and axes as the fork's Drawable.emitTile: a tile is a quad with no transform of its own. */
@@ -96,8 +163,11 @@ class RenderContext {
 			tile.dx, tile.dy, 1.0));
 	}
 
-	/** Draws a quad given in the drawable's space (like a batch element's), through the drawable's absolute matrix. */
-	public function drawQuad(drawable:Drawable, quad:DrawCommand) {
+	/**
+	 * Draws a quad given in the drawable's space (like a batch element's), through the drawable's absolute matrix.
+	 * Its owner is the batch element it shows, or the drawable itself.
+	 */
+	public function drawQuad(drawable:Drawable, quad:DrawCommand, ?owner:PlacementHistory) {
 		var slot = drawn.length;
 		if (slot == commands.length) {
 			commands.push(newCommand());
@@ -123,6 +193,32 @@ class RenderContext {
 		command.blendMode = drawable.blendMode;
 		command.colorMatrix = colorMatrix;
 		command.alphaMap = drawable.alphaMap == null ? null : alphaMapOf(alphaMaps[slot], drawable.alphaMap);
+		recallPreviousPlacement(command, owner == null ? drawable.placements : owner);
+	}
+
+	/** @spec html5.h2d::new-or-jumping-tile-snaps: a tile new to this step, or put back far away, starts where it is. */
+	function recallPreviousPlacement(command:DrawCommand, history:PlacementHistory) {
+		var part = history.nextPart(frame);
+		var previous = command.previous;
+		if (!history.recall(part, previous) || jumped(previous, command))
+			copyPlacement(command, previous);
+		history.remember(part, command);
+	}
+
+	/** Further than a quarter of the screen in one step: a tile put back elsewhere, not a move. To tune if a fast move snaps. */
+	static function jumped(from:Placement, to:Placement):Bool {
+		var maxStepDistance = hxd.System.width / 4;
+		return Math.abs(to.tx - from.tx) > maxStepDistance || Math.abs(to.ty - from.ty) > maxStepDistance;
+	}
+
+	static function copyPlacement(from:Placement, into:Placement) {
+		into.a = from.a;
+		into.b = from.b;
+		into.c = from.c;
+		into.d = from.d;
+		into.tx = from.tx;
+		into.ty = from.ty;
+		into.alpha = from.alpha;
 	}
 
 	static function alphaMapOf(into:{texture:h3d.mat.Texture, cutX:Int, cutY:Int, cutWidth:Int, cutHeight:Int}, map:Tile) {

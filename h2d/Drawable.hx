@@ -35,6 +35,8 @@ class Drawable extends Sprite {
 	public var emit:Bool;
 	/** @spec html5.h2d.color::alpha-map: like the fork's shader, the drawn alpha is multiplied by this tile's red, laid over the drawn tile. */
 	public var alphaMap:Tile;
+	/** @spec html5.h2d::placement-follows-its-owner */
+	public var placements(default, null):RenderContext.PlacementHistory = new RenderContext.PlacementHistory();
 
 	function new(parent:Sprite, ?sh:DrawableShader) {
 		super(parent);

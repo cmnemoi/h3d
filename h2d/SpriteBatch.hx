@@ -48,10 +48,13 @@ class BatchElement {
 
 	var prev : BatchElement;
 	var next : BatchElement;
+	/** @spec html5.h2d::placement-follows-its-owner: a particle's own, so removing one does not slide the next ones */
+	public var placements(default, null) : RenderContext.PlacementHistory;
 
 	@:noDebug
 	inline function new( t : h2d.Tile) {
 		x = 0; y = 0; alpha = 1;
+		placements = new RenderContext.PlacementHistory();
 		rotation = 0; scaleX = scaleY = 1; skewX = 0; skewY = 0;
 		priority = 0;
 		color = new h3d.Vector(1, 1, 1, 1);
@@ -205,7 +208,7 @@ class SpriteBatch extends Drawable {
 		var e = first;
 		while ( e != null ) {
 			if ( e.visible && e.tile != null )
-				ctx.drawQuad(this, fillQuad(e, ctx.scratchQuad(), e.color));
+				ctx.drawQuad(this, fillQuad(e, ctx.scratchQuad(), e.color), e.placements);
 			e = e.next;
 		}
 	}
