@@ -35,6 +35,8 @@ class Engine {
 	public var renderer(default, null):h2d.pixi.PixiRenderer;
 	#end
 	var context:h2d.RenderContext;
+	// How far into the step the last frame drawn was: a paused game would otherwise draw its last place again and again.
+	var shownFraction = 0.0;
 
 	public function new() {
 		width = hxd.System.width;
@@ -59,6 +61,7 @@ class Engine {
 		renderer = new h2d.pixi.PixiRenderer(pixiRenderer);
 		js.Browser.document.body.appendChild(pixiRenderer.view);
 		hxd.Stage.getInstance().attachTo(pixiRenderer.view);
+		hxd.System.onBetweenSteps = drawBetweenSteps;
 		if (mt.audio.Audio.backend == null) // GameMain makes it first, to decode the sounds it preloads
 			mt.audio.Audio.backend = new mt.audio.WebAudioBackend();
 		#end
@@ -80,13 +83,27 @@ class Engine {
 	}
 	#end
 
+	/** @spec html5.h2d::draw-between-steps: a step shows each tile at its previous place; the next frames move it to the new one. */
 	public function render(scene:h2d.Scene) {
 		scene.render(context);
 		#if pixijs
-		renderer.show(context.drawn);
-		pixiRenderer.render(renderer.root);
+		show(0);
 		#end
 	}
+
+	#if pixijs
+	/** @spec html5.h2d::draw-between-steps */
+	function drawBetweenSteps(fraction:Float) {
+		if (context.moved && fraction != shownFraction)
+			show(fraction);
+	}
+
+	function show(fraction:Float) {
+		renderer.show(context.drawn, fraction);
+		pixiRenderer.render(renderer.root);
+		shownFraction = fraction;
+	}
+	#end
 
 	/** The fork gives the stage back to OpenFL after drawing; there is no OpenFL here. */
 	public function restoreOpenfl() {}

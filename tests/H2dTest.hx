@@ -951,6 +951,65 @@ class H2dTest extends utest.Test {
 		check(calls >= 29 && calls <= 31, "at 120 Hz with times off by 1 ms, the loop runs 30 times, give or take 1 (got " + calls + ")");
 	}
 
+	/** @spec html5.h2d::draw-between-steps */
+	function testOnA120HzScreenThreeFramesAreDrawnBetweenTwoSteps() {
+		var fractions = fractionsBetweenStepsInOneSecond(120);
+
+		check(fractions.length == 90, "at 120 Hz, 90 frames are drawn between steps (got " + fractions.length + ")");
+		check(near(fractions[0], 0.25) && near(fractions[1], 0.5) && near(fractions[2], 0.75),
+			"they are a quarter, half and three quarters of the way (got " + fractions.slice(0, 3) + ")");
+	}
+
+	/** @spec html5.h2d::draw-between-steps */
+	function testOnA60HzScreenOneFrameIsDrawnHalfwayBetweenTwoSteps() {
+		var fractions = fractionsBetweenStepsInOneSecond(60);
+
+		check(fractions.length == 30 && fractions.filter(function(fraction) return !near(fraction, 0.5)).length == 0,
+			"at 60 Hz, 30 frames are drawn between steps, each halfway (got " + fractions + ")");
+	}
+
+	/** @spec html5.h2d::draw-between-steps */
+	function testOnA30HzScreenNoFrameIsDrawnBetweenSteps() {
+		var fractions = fractionsBetweenStepsInOneSecond(30);
+
+		check(fractions.length == 0, "at 30 Hz, every frame is a step (got " + fractions.length + " frames between steps)");
+	}
+
+	/** @spec html5.h2d::draw-between-steps: a still screen is not drawn again between steps */
+	function testAStepWhereNothingMovesHasNothingToDrawBetweenSteps() {
+		var scene = new Scene();
+		new Bitmap(atlasTile().sub(0, 0, 8, 8), scene);
+		var context = new RenderContext();
+		scene.render(context);
+
+		scene.render(context);
+
+		check(!context.moved, "a bitmap that stays where it is has nothing to draw between steps");
+	}
+
+	/** @spec html5.h2d::draw-between-steps */
+	function testAStepWhereATileMovesHasFramesToDrawBetweenSteps() {
+		var scene = new Scene();
+		var bitmap = new Bitmap(atlasTile().sub(0, 0, 8, 8), scene);
+		var context = new RenderContext();
+		scene.render(context);
+
+		bitmap.x = 10;
+		scene.render(context);
+
+		check(context.moved, "a bitmap that moves has frames to draw between steps");
+	}
+
+	/** The fraction of the step each frame drawn between two steps was given, over one second of screen frames. */
+	static function fractionsBetweenStepsInOneSecond(hertz:Int):Array<Float> {
+		var fractions = [];
+		hxd.System.onBetweenSteps = function(fraction) fractions.push(fraction);
+		var frameMs = 1000 / hertz;
+		loopOnFrames([for (frame in 0...hertz) frame * frameMs], function() {});
+		hxd.System.onBetweenSteps = null;
+		return fractions;
+	}
+
 	/** How many times the loop runs over one second of screen frames, each frame time off by jitter ms, in turns. */
 	static function loopCallsInOneSecond(hertz:Int, jitter:Float):Int {
 		var calls = 0;

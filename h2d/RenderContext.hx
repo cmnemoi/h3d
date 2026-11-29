@@ -107,6 +107,8 @@ class RenderContext {
 
 	public var frame:Int;
 	public var drawn(default, null):Array<DrawCommand>;
+	/** @spec html5.h2d::draw-between-steps: whether a tile moved at this step; if none did, the frames between steps would be the same. */
+	public var moved(default, null):Bool;
 	// What each command slot keeps from frame to frame.
 	var commands:Array<DrawCommand> = [];
 	var colorMatrices:Array<Array<Float>> = [];
@@ -121,6 +123,7 @@ class RenderContext {
 	public function startFrame() {
 		frame++;
 		drawn.resize(0);
+		moved = false;
 	}
 
 	/** The scratch quad a drawable fills, then gives to drawQuad: valid until the next call. */
@@ -202,6 +205,8 @@ class RenderContext {
 		var previous = command.previous;
 		if (!history.recall(part, previous) || jumped(previous, command))
 			copyPlacement(command, previous);
+		else if (!samePlacement(previous, command))
+			moved = true;
 		history.remember(part, command);
 	}
 
@@ -209,6 +214,11 @@ class RenderContext {
 	static function jumped(from:Placement, to:Placement):Bool {
 		var maxStepDistance = hxd.System.width / 4;
 		return Math.abs(to.tx - from.tx) > maxStepDistance || Math.abs(to.ty - from.ty) > maxStepDistance;
+	}
+
+	static function samePlacement(placement:Placement, other:Placement):Bool {
+		return placement.a == other.a && placement.b == other.b && placement.c == other.c && placement.d == other.d && placement.tx == other.tx
+			&& placement.ty == other.ty && placement.alpha == other.alpha;
 	}
 
 	static function copyPlacement(from:Placement, into:Placement) {

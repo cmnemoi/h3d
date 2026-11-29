@@ -401,6 +401,26 @@ Les horodatages de `requestAnimationFrame` varient d'environ une milliseconde : 
 - Étant donné un écran à 120 Hz dont les horodatages varient de ±1 ms, alors elle tourne 29 à 31 fois.
 - Étant donné une image qui lève une erreur, alors l'image suivante tourne quand même (`html5.h2d::loop-survives-errors`).
 
+## Les images entre deux pas
+
+`{#html5.h2d::placement-follows-its-owner}` `{#html5.h2d::new-or-jumping-tile-snaps}` `{#html5.h2d::draw-between-steps}`
+
+La boucle tourne toujours 30 fois par seconde. Aux autres rafraîchissements de l'écran, `hxd.System.onBetweenSteps` reçoit la part écoulée du pas, de 0 à 1, et `h3d.Engine` dessine chaque tuile entre sa place au pas précédent et sa place au pas en cours. Un pas montre la place précédente : l'image a un pas de retard.
+
+- Chaque commande garde sa place précédente dans `previous` : sa matrice et son alpha. Elle la retrouve chez son propriétaire, l'élément de batch ou le drawable (`PlacementHistory`), et non à son rang : retirer une particule décalerait les suivantes.
+- Une tuile nouvelle, ou replacée à plus d'un quart de la largeur de l'écran, part de sa place actuelle.
+- Si rien n'a bougé au dernier pas (`RenderContext.moved`), rien n'est redessiné entre deux pas.
+
+Plan et mesures : `docs/specs/performance/16-interpolated-frames.md` de Rockfaller.
+
+### Critères d'acceptation (compilés en JS, lancés par Node)
+
+- Étant donné un bitmap à x = 10, puis à x = 20 au pas suivant, alors sa commande va de 10 à 20.
+- Étant donné un batch de deux éléments dont on retire le premier, alors le second garde sa propre place précédente.
+- Étant donné un bitmap ajouté, ou déplacé d'une moitié d'écran en un pas, alors sa commande part de sa place actuelle.
+- Étant donné un écran à 120 Hz, alors 90 images par seconde sont dessinées entre deux pas, aux parts 0,25, 0,5 et 0,75 ; à 60 Hz, 30, à la part 0,5 ; à 30 Hz, aucune.
+- Étant donné un pas où rien ne bouge, alors il n'y a rien à dessiner entre deux pas.
+
 ## Les commandes de dessin sont réutilisées
 
 `{#html5.h2d::commands-reused}`

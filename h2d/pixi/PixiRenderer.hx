@@ -135,9 +135,11 @@ class PixiRenderer {
 		if (mask.texture.baseTexture != map.texture.pixiTexture)
 			mask.texture = new Texture(map.texture.pixiTexture);
 		cutTo(mask.texture, map.cutX, map.cutY, map.cutWidth, map.cutHeight);
-		// The mask's picture is stretched over the drawn cut, like the fork's alphaMap UVs.
-		mask.transform.setFromMatrix(placement.set(command.a * command.cutWidth / map.cutWidth, command.b * command.cutWidth / map.cutWidth,
-			command.c * command.cutHeight / map.cutHeight, command.d * command.cutHeight / map.cutHeight, command.tx, command.ty));
+		// The mask's picture is stretched over the drawn cut, like the fork's alphaMap UVs; placement is where the sprite was just put.
+		var widthRatio = command.cutWidth / map.cutWidth;
+		var heightRatio = command.cutHeight / map.cutHeight;
+		mask.transform.setFromMatrix(placement.set(placement.a * widthRatio, placement.b * widthRatio, placement.c * heightRatio,
+			placement.d * heightRatio, placement.tx, placement.ty));
 
 		mask.visible = true;
 		sprite.mask = mask;
@@ -169,9 +171,10 @@ class PixiRenderer {
 		texture.frame = cut;
 	}
 
-	public function show(commands:Array<DrawCommand>) {
+	/** @spec html5.h2d::draw-between-steps: each tile `fraction` of the way from its previous place to its own. */
+	public function show(commands:Array<DrawCommand>, fraction:Float) {
 		for (index in 0...commands.length)
-			showCommand(index, spriteAt(index), commands[index]);
+			showCommand(index, spriteAt(index), commands[index], fraction);
 		for (index in commands.length...sprites.length)
 			sprites[index].visible = false;
 	}
@@ -185,17 +188,24 @@ class PixiRenderer {
 		return sprites[index];
 	}
 
-	function showCommand(index:Int, sprite:ColorMatrixSprite, command:DrawCommand) {
+	function showCommand(index:Int, sprite:ColorMatrixSprite, command:DrawCommand, fraction:Float) {
 		var pixiTexture = command.texture.pixiTexture;
 		if (sprite.texture.baseTexture != pixiTexture)
 			sprite.texture = new Texture(pixiTexture);
 		cutTo(sprite.texture, command.cutX, command.cutY, command.cutWidth, command.cutHeight);
-		sprite.transform.setFromMatrix(placement.set(command.a, command.b, command.c, command.d, command.tx, command.ty));
+		var previous = command.previous;
+		sprite.transform.setFromMatrix(placement.set(between(previous.a, command.a, fraction), between(previous.b, command.b, fraction),
+			between(previous.c, command.c, fraction), between(previous.d, command.d, fraction), between(previous.tx, command.tx, fraction),
+			between(previous.ty, command.ty, fraction)));
 
-		sprite.alpha = command.alpha;
+		sprite.alpha = between(previous.alpha, command.alpha, fraction);
 		sprite.blendMode = pixiBlendModeOf(command.blendMode);
 		showColor(sprite, command.colorMatrix);
 		showAlphaMap(index, sprite, command);
 		sprite.visible = true;
+	}
+
+	static inline function between(from:Float, to:Float, fraction:Float):Float {
+		return from + (to - from) * fraction;
 	}
 }

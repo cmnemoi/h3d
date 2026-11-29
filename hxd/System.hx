@@ -34,6 +34,11 @@ class System {
 	static inline var FRAME_TIME_TOLERANCE_MS = 4;
 
 	static var loop:Void->Void;
+	/**
+	 * @spec html5.h2d::draw-between-steps: called on the screen frames between two runs of the loop, with how far
+	 * into the step the frame is, from 0 to 1. h3d.Engine draws there each tile between its last two places.
+	 */
+	public static var onBetweenSteps:Float->Void;
 	static var looping = false;
 	static var lastCallMs:Null<Float> = null;
 
@@ -58,8 +63,11 @@ class System {
 		}
 		// @spec html5.h2d::loop-survives-errors: asked first, so a frame that throws does not stop the game, like Flash's ENTER_FRAME.
 		js.Browser.window.requestAnimationFrame(runLoop);
-		if (isBeforeNextStageFrame(timeMs))
+		if (isBeforeNextStageFrame(timeMs)) {
+			if (onBetweenSteps != null)
+				onBetweenSteps(Math.min((timeMs - lastCallMs) / STAGE_FRAME_MS, 1));
 			return;
+		}
 		lastCallMs = timeMs;
 		loop();
 	}
